@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>말메 AI 만들기 — 실전 가이드</title>
+<style>
+  :root{
+    --bg:#0f0e13;
+    --panel:#17151d;
+    --panel-2:#1d1a24;
+    --line:#2b2733;
+    --ink:#f1eef7;
+    --ink-dim:#a79fc0;
+    --ink-faint:#6e6584;
+    --purple:#9b7bf0;
+    --purple-soft:#3a2f57;
+    --pink:#ef9bd6;
+    --amber:#f0b75e;
+    --green:#7fd9a8;
+    --red:#f17b7b;
+    --mono: "JetBrains Mono","SF Mono",Consolas,monospace;
+    --sans: "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.62;
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(155,123,240,.14), transparent 38%),
+      radial-gradient(circle at 88% 92%, rgba(239,155,214,.10), transparent 42%);
+    pointer-events:none; z-index:0;
+  }
+
+  /* ---------- layout ---------- */
+  .shell{display:flex; min-height:100vh; position:relative; z-index:1;}
+
+  nav.toc{
+    width:268px; flex:0 0 268px;
+    position:sticky; top:0; height:100vh; overflow-y:auto;
+    padding:32px 18px 60px 24px;
+    border-right:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(255,255,255,.015), transparent 200px);
+  }
+  nav.toc .brand{
+    font-weight:800; font-size:15px; letter-spacing:.02em;
+    color:var(--ink); margin-bottom:3px;
+  }
+  nav.toc .brand small{
+    display:block; font-weight:500; font-size:11.5px; color:var(--ink-faint);
+    margin-top:5px; letter-spacing:.01em;
+  }
+  nav.toc ol{
+    list-style:none; margin:26px 0 0; padding:0;
+    border-left:1px solid var(--line);
+  }
+  nav.toc li{margin:0; position:relative;}
+  nav.toc a{
+    display:block; padding:9px 0 9px 18px; margin-left:-1px;
+    border-left:2px solid transparent;
+    color:var(--ink-dim); text-decoration:none; font-size:13px; font-weight:600;
+    transition:color .15s, border-color .15s;
+  }
+  nav.toc a:hover{color:var(--ink); border-left-color:var(--purple-soft);}
+  nav.toc a .num{
+    color:var(--ink-faint); font-family:var(--mono); font-size:11px; margin-right:7px;
+  }
+  nav.toc .sub-list{list-style:none; margin:0; padding:0;}
+  nav.toc .sub-list a{
+    font-size:11.5px; font-weight:500; padding:5px 0 5px 32px; color:var(--ink-faint);
+  }
+  nav.toc .sub-list a:hover{color:var(--ink-dim);}
+
+  main{flex:1; min-width:0; padding:54px 56px 140px; max-width:880px;}
+
+  @media (max-width:920px){
+    nav.toc{display:none;}
+    main{padding:36px 20px 100px; max-width:100%;}
+  }
+
+  /* ---------- hero ---------- */
+  .hero{margin-bottom:64px;}
+  .hero .kicker{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:var(--mono); font-size:11.5px; letter-spacing:.08em;
+    color:var(--purple); text-transform:uppercase; margin-bottom:18px;
+  }
+  .hero .kicker::before{content:"●"; color:var(--green); font-size:9px;}
+  .hero h1{
+    font-size:42px; line-height:1.18; font-weight:800; margin:0 0 18px;
+    letter-spacing:-0.01em;
+  }
+  .hero h1 em{
+    font-style:normal; color:transparent;
+    background:linear-gradient(95deg, var(--purple), var(--pink));
+    -webkit-background-clip:text; background-clip:text;
+  }
+  .hero p.lede{font-size:16.5px; color:var(--ink-dim); max-width:560px; margin:0 0 28px;}
+  .hero-stats{display:flex; gap:14px; flex-wrap:wrap;}
+  .stat{
+    background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    padding:13px 18px; min-width:118px;
+  }
+  .stat .n{font-family:var(--mono); font-weight:700; font-size:19px; color:var(--ink);}
+  .stat .l{font-size:11px; color:var(--ink-faint); margin-top:3px;}
+
+  /* ---------- sections ---------- */
+  section.part{margin-bottom:74px; scroll-margin-top:24px;}
+  .part-head{
+    display:flex; align-items:baseline; gap:16px; margin-bottom:8px;
+    padding-bottom:18px; border-bottom:1px solid var(--line);
+  }
+  .part-head .pn{
+    font-family:var(--mono); font-size:13px; font-weight:700; color:var(--purple);
+    background:var(--purple-soft); border-radius:7px; padding:5px 10px;
+    flex:0 0 auto;
+  }
+  .part-head h2{font-size:24px; font-weight:800; margin:0; letter-spacing:-.005em;}
+  .part-time{
+    margin-left:auto; font-family:var(--mono); font-size:11.5px; color:var(--ink-faint);
+    flex:0 0 auto; white-space:nowrap;
+  }
+  .part-sub{color:var(--ink-dim); font-size:14.5px; margin:14px 0 30px;}
+
+  h3.step-title{
+    font-size:17px; font-weight:700; margin:38px 0 14px;
+    display:flex; align-items:center; gap:10px;
+  }
+  h3.step-title .dot{
+    width:22px; height:22px; border-radius:50%;
+    background:var(--purple-soft); color:var(--purple);
+    display:inline-flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-size:11px; font-weight:700; flex:0 0 auto;
+  }
+
+  p{color:var(--ink-dim); font-size:14.5px; margin:0 0 14px;}
+  strong{color:var(--ink); font-weight:700;}
+
+  /* ---------- code blocks ---------- */
+  .code{
+    background:#0a0911; border:1px solid var(--line); border-radius:10px;
+    padding:16px 18px; margin:14px 0; overflow-x:auto;
+    font-family:var(--mono); font-size:12.6px; line-height:1.65; color:#d9d4e8;
+    position:relative;
+  }
+  .code .lbl{
+    position:absolute; top:-9px; left:14px; background:var(--bg);
+    color:var(--ink-faint); font-size:10px; padding:0 6px; letter-spacing:.05em;
+    text-transform:uppercase;
+  }
+  .code .c-kw{color:#f0b75e;}
+  .code .c-str{color:#a8e0b0;}
+  .code .c-comment{color:#6e6584;}
+
+  /* ---------- callouts ---------- */
+  .callout{
+    border-radius:11px; padding:16px 18px; margin:18px 0;
+    border:1px solid var(--line); display:flex; gap:13px; align-items:flex-start;
+  }
+  .callout .ic{
+    font-size:17px; flex:0 0 auto; line-height:1; margin-top:1px;
+  }
+  .callout .body{font-size:13.5px; color:var(--ink-dim);}
+  .callout .body strong{display:block; color:var(--ink); font-size:14px; margin-bottom:3px;}
+  .callout.confusion{background:rgba(240,183,94,.07); border-color:rgba(240,183,94,.28);}
+  .callout.confusion .ic{color:var(--amber);}
+  .callout.danger{background:rgba(241,123,123,.07); border-color:rgba(241,123,123,.28);}
+  .callout.danger .ic{color:var(--red);}
+  .callout.tip{background:rgba(127,217,168,.07); border-color:rgba(127,217,168,.25);}
+  .callout.tip .ic{color:var(--green);}
+  .callout.info{background:rgba(155,123,240,.07); border-color:rgba(155,123,240,.25);}
+  .callout.info .ic{color:var(--purple);}
+
+  /* ---------- pitfall log (real issues from this session) ---------- */
+  .pitfall{
+    background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--red);
+    border-radius:0 11px 11px 0; padding:16px 18px; margin:16px 0;
+  }
+  .pitfall .ptag{
+    display:inline-block; font-family:var(--mono); font-size:10px; font-weight:700;
+    letter-spacing:.06em; color:var(--red); background:rgba(241,123,123,.14);
+    padding:3px 8px; border-radius:5px; margin-bottom:9px; text-transform:uppercase;
+  }
+  .pitfall .what{color:var(--ink); font-weight:700; font-size:13.5px; margin-bottom:6px;}
+  .pitfall .fix{font-size:13px; color:var(--ink-dim);}
+  .pitfall .fix b{color:var(--green); font-weight:700;}
+
+  /* ---------- screen-label table ---------- */
+  table.labelmap{
+    width:100%; border-collapse:collapse; margin:16px 0 22px;
+    font-size:13px; border:1px solid var(--line); border-radius:10px; overflow:hidden;
+  }
+  table.labelmap th{
+    background:var(--panel-2); color:var(--ink-faint); font-weight:700;
+    text-align:left; padding:9px 14px; font-size:11px; letter-spacing:.04em;
+    text-transform:uppercase; border-bottom:1px solid var(--line);
+  }
+  table.labelmap td{
+    padding:11px 14px; border-bottom:1px solid var(--line); color:var(--ink-dim);
+    vertical-align:top;
+  }
+  table.labelmap tr:last-child td{border-bottom:none;}
+  table.labelmap td.lab{font-family:var(--mono); color:var(--purple); font-weight:700; white-space:nowrap;}
+
+  /* ---------- checklist ---------- */
+  ul.checklist{list-style:none; margin:14px 0; padding:0;}
+  ul.checklist li{
+    display:flex; gap:10px; padding:7px 0; font-size:13.5px; color:var(--ink-dim);
+    align-items:flex-start;
+  }
+  ul.checklist li::before{
+    content:"✓"; color:var(--green); font-weight:800; flex:0 0 auto;
+    width:18px; height:18px; border-radius:5px; background:rgba(127,217,168,.12);
+    display:inline-flex; align-items:center; justify-content:center; font-size:11px;
+    margin-top:1px;
+  }
+
+  /* ---------- flow diagram (css only) ---------- */
+  .flow{
+    display:flex; align-items:center; gap:0; flex-wrap:wrap; margin:22px 0;
+    background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:22px;
+  }
+  .flow .node{
+    background:var(--panel-2); border:1px solid var(--line); border-radius:10px;
+    padding:11px 14px; font-size:12.5px; color:var(--ink); font-weight:700;
+    text-align:center; min-width:104px;
+  }
+  .flow .node small{display:block; font-weight:500; color:var(--ink-faint); font-size:10.5px; margin-top:3px;}
+  .flow .arrow{color:var(--purple); font-size:16px; padding:0 9px; flex:0 0 auto;}
+  @media (max-width:640px){
+    .flow{flex-direction:column; align-items:stretch;}
+    .flow .arrow{transform:rotate(90deg); align-self:center; padding:4px 0;}
+  }
+
+  /* ---------- agent cards ---------- */
+  .agent-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin:18px 0;}
+  @media (max-width:640px){.agent-grid{grid-template-columns:1fr;}}
+  .agent-card{
+    background:var(--panel); border:1px solid var(--line); border-radius:13px; padding:18px;
+  }
+  .agent-card .ahead{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
+  .agent-card .aicon{
+    width:32px; height:32px; border-radius:9px; flex:0 0 auto;
+    display:flex; align-items:center; justify-content:center; font-size:15px;
+  }
+  .agent-card .aname{font-family:var(--mono); font-weight:700; font-size:13.5px; color:var(--ink);}
+  .agent-card .arole{font-size:12px; color:var(--ink-faint);}
+  .agent-card .adesc{font-size:12.5px; color:var(--ink-dim); margin:0;}
+
+  /* ---------- step number flow for agent creation order ---------- */
+  .field-order{
+    display:flex; flex-direction:column; gap:0; margin:18px 0;
+    border:1px solid var(--line); border-radius:12px; overflow:hidden;
+  }
+  .field-order .frow{
+    display:flex; gap:16px; padding:14px 18px; align-items:flex-start;
+    border-bottom:1px solid var(--line); background:var(--panel);
+  }
+  .field-order .frow:last-child{border-bottom:none;}
+  .field-order .frow:nth-child(even){background:var(--panel-2);}
+  .field-order .fnum{
+    font-family:var(--mono); font-weight:800; font-size:12px; color:var(--bg);
+    background:var(--purple); width:22px; height:22px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; flex:0 0 auto; margin-top:1px;
+  }
+  .field-order .flabel{
+    font-family:var(--mono); font-size:12px; font-weight:700; color:var(--ink);
+    white-space:nowrap; flex:0 0 150px; margin-top:2px;
+  }
+  .field-order .fval{font-size:13px; color:var(--ink-dim);}
+  @media (max-width:640px){
+    .field-order .frow{flex-direction:column; gap:6px;}
+    .field-order .flabel{flex:none;}
+  }
+
+  /* ---------- checkpoint banner ---------- */
+  .checkpoint{
+    background:linear-gradient(135deg, rgba(155,123,240,.12), rgba(239,155,214,.08));
+    border:1px solid var(--purple-soft); border-radius:14px; padding:22px 24px; margin:30px 0;
+  }
+  .checkpoint .cphead{
+    display:flex; align-items:center; gap:10px; margin-bottom:12px;
+  }
+  .checkpoint .cphead .stop{
+    font-size:18px;
+  }
+  .checkpoint .cphead h4{margin:0; font-size:15px; font-weight:800; color:var(--ink);}
+  .checkpoint ol{margin:0; padding-left:20px; color:var(--ink-dim); font-size:13.5px;}
+  .checkpoint ol li{margin-bottom:5px;}
+  .checkpoint .outcomes{display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;}
+  .checkpoint .outcomes span{
+    font-size:12.5px; padding:6px 12px; border-radius:8px; font-weight:700;
+  }
+  .checkpoint .outcomes .ok{background:rgba(127,217,168,.14); color:var(--green);}
+  .checkpoint .outcomes .no{background:rgba(241,123,123,.14); color:var(--red);}
+
+  /* ---------- copy prompt block ---------- */
+  .prompt{
+    background:#0a0911; border:1px solid var(--purple-soft); border-radius:11px;
+    padding:16px 18px 14px; margin:14px 0; font-family:var(--mono); font-size:12.3px;
+    line-height:1.7; color:#cfc8e3; white-space:pre-wrap; position:relative;
+  }
+  .prompt .ptitle{
+    font-family:var(--sans); font-size:11px; font-weight:700; color:var(--purple);
+    text-transform:uppercase; letter-spacing:.05em; margin-bottom:9px; display:block;
+  }
+  .prompt .at{color:var(--pink); font-weight:700;}
+
+  /* ---------- divider with label ---------- */
+  .ldivider{
+    display:flex; align-items:center; gap:14px; margin:46px 0 8px; color:var(--ink-faint);
+    font-family:var(--mono); font-size:11px; letter-spacing:.06em; text-transform:uppercase;
+  }
+  .ldivider::before, .ldivider::after{content:""; flex:1; height:1px; background:var(--line);}
+
+  /* ---------- recap pill at end ---------- */
+  .recap-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:18px 0;}
+  @media (max-width:640px){.recap-grid{grid-template-columns:1fr;}}
+  .recap-card{
+    background:var(--panel); border:1px solid var(--line); border-radius:11px; padding:14px 16px;
+  }
+  .recap-card .rtitle{font-size:12.5px; font-weight:700; color:var(--ink); margin-bottom:3px;}
+  .recap-card .rpath{font-family:var(--mono); font-size:11px; color:var(--purple);}
+
+  footer.endnote{
+    margin-top:80px; padding-top:26px; border-top:1px solid var(--line);
+    color:var(--ink-faint); font-size:12.5px;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <nav class="toc">
+    <div class="brand">말메 AI<small>실전 보완판 가이드 · 헷갈렸던 지점 전부 표시</small></div>
+    <ol>
+      <li><a href="#part0"><span class="num">00</span>시작 전 체크</a></li>
+      <li><a href="#part1"><span class="num">01</span>에이전트 팀 구성</a></li>
+      <li><a href="#part2"><span class="num">02</span>Firebase 설정</a></li>
+      <li><a href="#part3"><span class="num">03</span>프로젝트 시작</a></li>
+      <li><a href="#part4"><span class="num">04</span>보이스 메모 + AI</a></li>
+      <li><a href="#part5"><span class="num">05</span>PWA + 배포</a></li>
+      <li><a href="#trouble"><span class="num">TS</span>문제 해결 모음</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+    <div class="hero">
+      <div class="kicker">실전 검증판 · 실제 진행 로그 기반</div>
+      <h1>말메 AI 만들기,<br><em>이번엔 헷갈리지 않게</em></h1>
+      <p class="lede">
+        원본 워크숍 매뉴얼대로 실제로 끝까지 만들어보면서 막혔던 지점, 화면 라벨이 헷갈렸던 지점,
+        실제로 떴던 에러까지 전부 반영해서 다시 정리한 버전입니다.
+        "다음에 뭐가 나오는지 모르겠다" 싱크가 끊기는 부분을 화면 단위로 짚어드려요.
+      </p>
+      <div class="hero-stats">
+        <div class="stat"><div class="n">6</div><div class="l">서브 에이전트</div></div>
+        <div class="stat"><div class="n">5</div><div class="l">파트 구성</div></div>
+        <div class="stat"><div class="n">2</div><div class="l">필수 체크포인트</div></div>
+        <div class="stat"><div class="n">7+</div><div class="l">실제 발견된 막힘 지점</div></div>
+      </div>
+    </div>
+
+    <!-- ============ PART 0 ============ -->
+    <section class="part" id="part0">
+      <div class="part-head">
+        <span class="pn">00</span>
+        <h2>시작 전 체크리스트</h2>
+        <span class="part-time">사전 준비</span>
+      </div>
+      <p class="part-sub">아래가 안 되어 있으면 중간에 멈춥니다. 순서대로 터미널에 입력해서 버전이 찍히는지 먼저 확인하세요.</p>
+
+      <table class="labelmap">
+        <tr><th>확인할 것</th><th>확인 명령</th><th>비고</th></tr>
+        <tr><td class="lab">Node.js</td><td><code>node --version</code></td><td>18 이상</td></tr>
+        <tr><td class="lab">Firebase CLI</td><td><code>firebase --version</code></td><td>없으면 <code>npm install -g firebase-tools</code></td></tr>
+        <tr><td class="lab">Firebase 로그인</td><td><code>firebase login</code></td><td>이미 로그인되어 있으면 "Already logged in as..." 출력</td></tr>
+        <tr><td class="lab">Git</td><td><code>git --version</code></td><td>없으면 git-scm.com에서 설치</td></tr>
+        <tr><td class="lab">GitHub CLI</td><td><code>gh --version</code></td><td>로그인은 <code>gh auth login</code></td></tr>
+        <tr><td class="lab">Claude Code</td><td><code>claude --version</code></td><td>버전 숫자만 찍히면 정상</td></tr>
+        <tr><td class="lab">OpenRouter 키</td><td>openrouter.ai/keys</td><td>$5 정도 충전 권장, 키는 한 번만 보여줌</td></tr>
+      </table>
+
+      <div class="callout danger">
+        <div class="ic">⚠</div>
+        <div class="body"><strong>오타 한 글자가 제일 흔한 실패 원인</strong>
+        실제로 <code>npm install -g firbase-tools</code>(e 빠짐)로 입력해서 404가 났던 사례가 있습니다. 패키지명은 <code>firebase-tools</code>입니다 — 복사 붙여넣기를 권장합니다.</div>
+      </div>
+
+      <div class="callout info">
+        <div class="ic">i</div>
+        <div class="body"><strong>npm install 명령어 직접 입력하는 법</strong>
+        PowerShell(또는 CMD) 창을 열고, 명령어를 그대로 타이핑한 다음 <strong>Enter</strong>. 환경변수를 설정할 때는 값에 <strong>반드시 큰따옴표</strong>를 씌워야 합니다.
+        <div class="code"><span class="lbl">PowerShell</span>$env:OPENROUTER_API_KEY = <span class="c-str">"sk-or-v1-..."</span>  <span class="c-comment"># 따옴표 빠뜨리면 "용어가 인식되지 않습니다" 에러</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PART 1 ============ -->
+    <section class="part" id="part1">
+      <div class="part-head">
+        <span class="pn">01</span>
+        <h2>에이전트 팀 구성</h2>
+        <span class="part-time">0:00 ~ 0:15</span>
+      </div>
+      <p class="part-sub">Claude Code의 <code>/agents</code> 기능으로 전문 역할을 가진 6개의 서브 에이전트를 만듭니다. 여기서 가장 많이 헷갈리는 건 <strong>입력 순서와 화면 라벨</strong>입니다.</p>
+
+      <div class="callout confusion">
+        <div class="ic">!</div>
+        <div class="body"><strong>가장 헷갈리는 지점: 화면 순서가 매번 똑같지 않음</strong>
+        identifier → System prompt → Description 순서로 물어볼 때도 있고, Description이 먼저 나올 때도 있습니다.
+        <strong>화면 맨 위 작은 글씨(라벨)를 보고 그 라벨에 맞는 내용만 넣으면 됩니다.</strong> 라벨을 안 보고 순서만 외우면 내용이 서로 바뀌어 들어갑니다.</div>
+      </div>
+
+      <h3 class="step-title"><span class="dot">1</span>터미널에서 Claude Code 켜기</h3>
+      <div class="code"><span class="lbl">bash</span>$ mkdir malme-ai
+$ cd malme-ai
+$ claude</div>
+
+      <h3 class="step-title"><span class="dot">2</span><code>/agents</code> 실행 → "Create new agent" 선택</h3>
+      <p>Claude Code 입력창에 <code>/agents</code> 입력 → Enter → <strong>Create new agent</strong> 클릭.</p>
+
+      <div class="callout confusion">
+        <div class="ic">!</div>
+        <div class="body"><strong>"Creation method"라는 화면이 끼어들 수 있어요</strong>
+        두 번째 에이전트부터는 <strong>"1. Generate with Claude"</strong> 또는 <strong>"2. Manual configuration"</strong>을 먼저 물어봅니다.
+        가이드에 정해진 문구를 그대로 쓰려면 반드시 <strong>2. Manual configuration</strong>을 선택하세요. (자동 생성을 고르면 우리가 준비한 system prompt가 아니라 Claude가 임의로 만든 내용이 들어갑니다.)</div>
+      </div>
+
+      <h3 class="step-title"><span class="dot">3</span>화면이 물어보는 순서대로, 라벨을 보고 입력</h3>
+      <p>아래 표에서 <strong>화면 라벨</strong>을 찾아 그 줄의 내용을 입력하면 됩니다. 6개 에이전트 전부 이 표 값을 그대로 바꿔 쓰면 됩니다.</p>
+
+      <table class="labelmap">
+        <tr><th>화면 라벨</th><th>의미</th><th>예시 (researcher)</th></tr>
+        <tr>
+          <td class="lab">Agent type<br>(identifier)</td>
+          <td>호출용 짧은 이름. <strong>3글자 이상</strong> 필수</td>
+          <td><code>researcher</code></td>
+        </tr>
+        <tr>
+          <td class="lab">System prompt</td>
+          <td>이 에이전트의 역할과 행동 규칙 (긴 문단)</td>
+          <td>"You are a Research Agent. ..."</td>
+        </tr>
+        <tr>
+          <td class="lab">Description</td>
+          <td>Claude가 <strong>언제</strong> 이 에이전트를 자동으로 부를지 결정하는 짧은 트리거 문장</td>
+          <td>"Use this agent when researching..."</td>
+        </tr>
+        <tr>
+          <td class="lab">Select tools</td>
+          <td>도구 권한. 워크숍에서는 전부 <code>All tools</code></td>
+          <td>↑로 이동 → <code>[ Continue ]</code> 선택</td>
+        </tr>
+        <tr>
+          <td class="lab">Select model</td>
+          <td>이 에이전트가 쓸 모델</td>
+          <td><code>Sonnet</code></td>
+        </tr>
+        <tr>
+          <td class="lab">Choose background color</td>
+          <td>구분용 색상, 기능과 무관</td>
+          <td>아무거나 / Automatic color</td>
+        </tr>
+        <tr>
+          <td class="lab">Configure agent memory</td>
+          <td>작업 기록 저장 위치</td>
+          <td>추천값 그대로 <code>Project scope</code> 유지하고 Enter</td>
+        </tr>
+      </table>
+
+      <div class="pitfall">
+        <span class="ptag">실제 발생했던 혼동</span>
+        <div class="what">System prompt 칸에 Description 내용이, Description 칸에 System prompt 내용이 뒤바뀌어 들어감</div>
+        <div class="fix">화면 라벨("System prompt" / "Description (tell Claude when to use this agent)")을 확인 안 하고 순서만 기억해서 입력하면 이렇게 됩니다. <b>해결: </b>최종 확인 화면("Confirm and save")에서 Description과 System prompt가 각각 맞는 내용인지 한 번 더 읽고 저장하세요. 잘못됐으면 다시 만들거나 <code>/agents</code> 라이브러리에서 수정하면 됩니다.</div>
+      </div>
+
+      <div class="callout danger">
+        <div class="ic">⚠</div>
+        <div class="body"><strong>2글자 identifier는 에러납니다</strong>
+        <code>pm</code>, <code>qa</code> 같은 2글자 이름은 <strong>"Agent type must be at least 3 characters long"</strong> 에러가 납니다. <code>productmanager</code>, <code>qatester</code>처럼 3글자 이상으로 만드세요.</div>
+      </div>
+
+      <div class="ldivider">6개 에이전트 — system prompt / description 전체 값</div>
+
+      <div class="agent-grid">
+        <div class="agent-card">
+          <div class="ahead"><div class="aicon" style="background:rgba(155,123,240,.16);">🔍</div><div><div class="aname">researcher</div><div class="arole">시장 조사</div></div></div>
+          <p class="adesc">서비스 아이디어, 타겟 분석, Pain Point, 경쟁사 분석 → <code>docs/idea.md</code></p>
+        </div>
+        <div class="agent-card">
+          <div class="ahead"><div class="aicon" style="background:rgba(239,155,214,.16);">🎯</div><div><div class="aname">productmanager</div><div class="arole">기획</div></div></div>
+          <p class="adesc">기능 정의, 화면 흐름 → <code>docs/prd.md</code></p>
+        </div>
+        <div class="agent-card">
+          <div class="ahead"><div class="aicon" style="background:rgba(240,183,94,.16);">🎨</div><div><div class="aname">frontend</div><div class="arole">UI 개발</div></div></div>
+          <p class="adesc">React 컴포넌트, 화면, 스타일링</p>
+        </div>
+        <div class="agent-card">
+          <div class="ahead"><div class="aicon" style="background:rgba(127,217,168,.16);">⚙️</div><div><div class="aname">backend</div><div class="arole">백엔드</div></div></div>
+          <p class="adesc">Firebase 설정, Firestore, 보안 규칙</p>
+        </div>
+        <div class="agent-card">
+          <div class="ahead"><div class="aicon" style="background:rgba(241,123,123,.16);">🤖</div><div><div class="aname">ai-engineer</div><div class="arole">AI 엔지니어</div></div></div>
+          <p class="adesc">OpenRouter 연동, 요약/태그 프롬프트</p>
+        </div>
+        <div class="agent-card">
+          <div class="ahead"><div class="aicon" style="background:rgba(155,123,240,.16);">🧪</div><div><div class="aname">qatester</div><div class="arole">테스트</div></div></div>
+          <p class="adesc">버그 탐색, PWA 검증, 배포 점검</p>
+        </div>
+      </div>
+
+      <h3 class="step-title"><span class="dot">4</span>Research Agent에게 첫 일 시키기</h3>
+      <div class="prompt"><span class="ptitle">Claude Code 입력창에 그대로 붙여넣기</span><span class="at">@researcher</span> "말메 AI" — 음성으로 메모하고 AI가 자동 정리해주는 앱을 만들려고 해.
+
+아래 항목을 심층 조사해서 보고서를 작성해줘:
+1. 잠재 타겟 고객: 페르소나 2~3개
+2. Pain Point 분석
+3. 경쟁 서비스 분석
+4. 추천 핵심 기능
+5. 성공 고려사항
+6. 차별화 전략
+
+한국어로 작성하고, Save it as idea.md under docs folder.
+조사가 끝나면 <span class="at">@productmanager</span>에게 context를 넘겨서,
+@docs/idea.md를 기반으로 기능 정의와 화면 설계를 시작하게 해줘.</div>
+
+      <div class="callout tip">
+        <div class="ic">✓</div>
+        <div class="body"><strong>이게 정상입니다 — "Waiting for background agent"</strong>
+        프롬프트 입력 후 화면에 <code>Waiting for 1 background agent to finish</code>라고 뜨고 몇 분간 멈춘 것처럼 보이는 건 정상입니다. 에이전트가 실제로 조사를 진행 중이라는 뜻이고, 끝나면 자동으로 다음 에이전트(productmanager)가 이어받습니다. 보통 3~5분 소요.</div>
+      </div>
+
+      <div class="callout confusion">
+        <div class="ic">!</div>
+        <div class="body"><strong>탐색기로 직접 확인하면 더 명확합니다</strong>
+        프로젝트 폴더 → <code>docs</code> 폴더를 열어서 <code>idea.md</code>, <code>prd.md</code>가 실제로 생겼는지 보면 진행 상황을 가장 정확히 알 수 있습니다. 화면 텍스트만 보고 "이미 끝났나?" 헷갈릴 때 가장 빠른 확인법입니다.</div>
+      </div>
+
+      <h3 class="step-title"><span class="dot">5</span>PRD에 AI 모델 정보 추가 (잊기 쉬운 단계)</h3>
+      <div class="prompt"><span class="ptitle">PM 에이전트에게 추가 지시</span><span class="at">@productmanager</span> Update @docs/prd.md to use OpenRouter API with default model
+google/gemini-2.5-flash and fallback models, google/gemini-2.5-pro and openai/gpt-4o-audio-preview.
+
+끝나면 <span class="at">@backend</span>에게 context를 넘겨서, @docs/prd.md를 기반으로 프로젝트 세팅을 시작하게 해줘.</div>
+      <div class="callout info">
+        <div class="ic">i</div>
+        <div class="body"><strong>이 단계를 건너뛰어도 큰 문제는 없습니다</strong>
+        실제로 건너뛰고 진행해도, 나중에 <code>.env</code>의 모델 변수를 ai-engineer가 그대로 참조하기 때문에 자연스럽게 해결됩니다. 시간이 부족하면 스킵하고 Part 3로 넘어가도 괜찮습니다.</div>
+      </div>
+    </section>
+
+    <!-- ============ PART 2 ============ -->
+    <section class="part" id="part2">
+      <div class="part-head">
+        <span class="pn">02</span>
+        <h2>Firebase 프로젝트 설정</h2>
+        <span class="part-time">0:15 ~ 0:30</span>
+      </div>
+      <p class="part-sub">이 파트는 Claude Code가 아니라 <strong>브라우저에서 직접 클릭</strong>하며 진행합니다.</p>
+
+      <h3 class="step-title"><span class="dot">1</span>프로젝트 생성</h3>
+      <ul class="checklist">
+        <li>console.firebase.google.com 접속</li>
+        <li>"프로젝트 만들기" → 이름 입력 (예: <code>malme-ai-이니셜</code>)</li>
+        <li>Google Analytics는 켜든 꺼든 워크숍 진행에 무관</li>
+      </ul>
+
+      <h3 class="step-title"><span class="dot">2</span>Authentication 활성화</h3>
+      <ul class="checklist">
+        <li>왼쪽 메뉴 → <strong>Authentication</strong> → 시작하기</li>
+        <li>로그인 방법 → <strong>Google</strong> 선택 → 사용 설정 ON</li>
+        <li>지원 이메일에 본인 Gmail 입력 → 저장</li>
+      </ul>
+
+      <h3 class="step-title"><span class="dot">3</span>Firestore Database 생성</h3>
+      <div class="callout confusion">
+        <div class="ic">!</div>
+        <div class="body"><strong>왼쪽 메뉴 구성이 계정마다 다를 수 있습니다</strong>
+        "데이터베이스 및 스토리지"를 펼쳤을 때 <strong>Firestore</strong>와 <strong>Realtime Database</strong> 두 개가 같이 보입니다. <strong>Firestore</strong>를 선택해야 합니다 (Realtime Database 아님).</div>
+      </div>
+      <ul class="checklist">
+        <li>데이터베이스 및 스토리지 → <strong>Firestore</strong> 클릭 → "데이터베이스 만들기"</li>
+        <li><strong>프로덕션 모드</strong> 선택</li>
+        <li>리전: <strong>asia-northeast3 (서울)</strong></li>
+        <li>"사용 설정" 클릭 → 화면 하단에 "데이터베이스 위치: asia-northeast3" 확인</li>
+      </ul>
+
+      <h3 class="step-title"><span class="dot">4</span>보안 규칙 설정</h3>
+      <p>상단 탭 → <strong>"규칙"</strong> → 기본값(<code>if false</code>, 전체 차단)을 아래로 교체:</p>
+      <div class="code"><span class="lbl">firestore.rules</span><span class="c-kw">rules_version</span> = <span class="c-str">'2'</span>;
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /memos/{memoId} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}</div>
+      <p>우측 상단 <strong>"게시"</strong> 클릭. 좌측에 게시 시각이 표시되면 성공입니다.</p>
+
+      <h3 class="step-title"><span class="dot">5</span>웹 앱 등록 + 설정값 복사 (가장 중요)</h3>
+      <ul class="checklist">
+        <li>프로젝트 개요 → <code>&lt;/&gt;</code> 아이콘 클릭</li>
+        <li>앱 닉네임 입력 (예: <code>voice-memo</code>) → 앱 등록</li>
+        <li><code>firebaseConfig</code> 코드 블록 전체를 메모장에 복사</li>
+      </ul>
+      <div class="callout tip">
+        <div class="ic">✓</div>
+        <div class="body"><strong>이 값은 공개돼도 괜찮습니다</strong>
+        <code>firebaseConfig</code>의 apiKey는 OpenRouter 키와 다르게, 웹 클라이언트에 노출되는 게 정상인 값입니다. 실제 보안은 Firestore 규칙(4번 단계)이 담당합니다. 캡처해서 어딘가에 보관해도 문제 없습니다.</div>
+      </div>
+
+      <ul class="checklist" style="margin-top:26px;">
+        <li>Firebase 프로젝트 생성</li>
+        <li>Google 로그인 활성화</li>
+        <li>Firestore DB 생성 (서울)</li>
+        <li>보안 규칙 게시 완료</li>
+        <li>firebaseConfig 값 확보</li>
+      </ul>
+    </section>
+
+    <!-- ============ PART 3 ============ -->
+    <section class="part" id="part3">
+      <div class="part-head">
+        <span class="pn">03</span>
+        <h2>Claude Code로 프로젝트 시작</h2>
+        <span class="part-time">0:30 ~ 0:50</span>
+      </div>
+
+      <h3 class="step-title"><span class="dot">1</span>Backend Agent: 프로젝트 세팅</h3>
+      <div class="prompt"><span class="ptitle">Claude Code 입력창</span><span class="at">@backend</span> @docs/prd.md를 참고해서 Vite + React 프로젝트를 세팅해줘.
+
+프로젝트 이름: malme-ai-app
+설치할 라이브러리: firebase, react-router-dom, lucide-react
+
+src/firebase.js 파일을 만들고 (firebaseConfig는 placeholder로 두고),
+.env 파일도 생성해줘:
+VITE_OPENROUTER_API_KEY=sk-or-v1-...
+VITE_OPENROUTER_MODEL=google/gemini-2.5-flash
+VITE_OPENROUTER_FALLBACK_1=google/gemini-2.5-pro
+VITE_OPENROUTER_FALLBACK_2=openai/gpt-4o-audio-preview
+VITE_APP_URL=http://localhost:5173
+VITE_APP_NAME=말메 AI
+
+.gitignore에 .env 추가. 한국어 UI로 설정.</div>
+
+      <div class="callout danger">
+        <div class="ic">⚠</div>
+        <div class="body"><strong>.env 파일을 더블클릭하지 마세요</strong>
+        탐색기에서 <code>.env</code> 파일 형식이 시스템에 등록 안 되어 있으면, 더블클릭 시 전혀 관련 없는 프로그램(예: 인증서 관리 프로그램)이 열리며 "암호를 입력하세요" 같은 팝업이 뜰 수 있습니다. <b>그 팝업에 아무것도 입력하지 마세요.</b> 대신 마우스 우클릭 → 연결 프로그램 → <strong>메모장</strong>으로 열거나, 터미널에서 <code>notepad .env</code>로 여세요.</div>
+      </div>
+
+      <h3 class="step-title"><span class="dot">2</span>OpenRouter 키를 .env에 직접 입력</h3>
+      <p>Backend Agent가 만든 <code>.env</code>에는 <code>sk-or-v1-...</code>라는 placeholder만 들어있습니다. 발급받은 실제 키로 교체해야 합니다.</p>
+      <div class="callout danger">
+        <div class="ic">⚠</div>
+        <div class="body"><strong>API 키는 절대 채팅창(AI 어시스턴트)에 붙여넣지 마세요</strong>
+        키를 Claude Code의 채팅 기록에 남기면 스크린샷이나 로그로 유출될 수 있습니다. <code>.env</code> 파일을 직접 열어서 그 안에서만 수정하세요. 만약 실수로 한 번 노출시켰다면, OpenRouter 대시보드에서 그 키를 폐기(revoke)하고 새로 발급받는 게 안전합니다.</div>
+      </div>
+
+      <h3 class="step-title"><span class="dot">3</span>firebaseConfig 값 교체</h3>
+      <div class="prompt"><span class="ptitle">Claude Code 입력창</span><span class="at">@backend</span> src/firebase.js의 firebaseConfig 값을 아래로 교체해줘. Auth와 Firestore export는 그대로 유지하고.
+
+const firebaseConfig = {
+  apiKey: "...",
+  authDomain: "...",
+  projectId: "...",
+  storageBucket: "...",
+  messagingSenderId: "...",
+  appId: "...",
+  measurementId: "..."
+};</div>
+      <p>Part 2의 5단계에서 복사해둔 실제 값을 그대로 붙여넣으면 됩니다.</p>
+
+      <h3 class="step-title"><span class="dot">4</span>Frontend Agent: 로그인 화면</h3>
+      <div class="prompt"><span class="ptitle">Claude Code 입력창</span><span class="at">@frontend</span> @docs/prd.md의 로그인 화면 스펙을 참고해서 src/components/Login.jsx를 만들어줘.
+
+Google 로그인 (Firebase Auth), 따뜻한 보라/핑크 톤, 둥근 모서리.
+App.jsx에 라우트 추가: / → Login, /home → Home.
+한국어 UI.
+
+끝나면 <span class="at">@qatester</span>에게 넘겨서 로컬 개발 서버 실행하고 테스트하게 해줘.</div>
+
+      <div class="callout confusion">
+        <div class="ic">!</div>
+        <div class="body"><strong>포트 번호가 자꾸 바뀝니다 — 5173 → 5174 → 5175</strong>
+        <code>npm run dev</code>를 여러 번 실행하면 이전 서버가 5173을 계속 붙잡고 있어서, 새 서버가 5174, 5175로 밀려납니다. 브라우저에는 예전 버전이 떠 있는데 정작 최신 코드는 다른 포트에서 돌고 있는 경우가 흔합니다.
+        <b>해결:</b> Claude Code 화면 맨 아래에 뜨는 <code>Local: http://localhost:51xx/</code> 줄을 항상 확인하고, 그 포트로 접속하세요. 헷갈리면 Claude에게 "지금 맞는 포트가 몇 번이야?"라고 물어봐도 됩니다.</div>
+      </div>
+
+      <div class="checkpoint">
+        <div class="cphead"><span class="stop">🛑</span><h4>체크포인트 1 — Google 로그인 확인</h4></div>
+        <ol>
+          <li>브라우저에서 <code>http://localhost:[현재 포트]</code> 접속</li>
+          <li>Google 로그인 버튼 클릭 → 로그인 성공</li>
+          <li>로그인 후 홈 화면(<code>/home</code>)으로 자동 이동하는지 확인</li>
+        </ol>
+        <div class="outcomes">
+          <span class="ok">성공 → Part 4로 진행</span>
+          <span class="no">실패 → @qatester에게 에러 메시지 그대로 붙여넣고 수정 요청</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PART 4 ============ -->
+    <section class="part" id="part4">
+      <div class="part-head">
+        <span class="pn">04</span>
+        <h2>보이스 메모 + AI 자동 정리</h2>
+        <span class="part-time">0:50 ~ 1:35</span>
+      </div>
+      <p class="part-sub">이 워크숍의 핵심 파이프라인입니다. 실제로 가장 많은 에러가 발생했던 구간이라 꼼꼼히 짚어드립니다.</p>
+
+      <div class="flow">
+        <div class="node">🎙️ 녹음<small>MediaRecorder</small></div>
+        <div class="arrow">→</div>
+        <div class="node">Blob → base64</div>
+        <div class="arrow">→</div>
+        <div class="node">OpenRouter<small>Gemini 전사</small></div>
+        <div class="arrow">→</div>
+        <div class="node">텍스트</div>
+        <div class="arrow">→</div>
+        <div class="node">OpenRouter<small>요약·태그</small></div>
+        <div class="arrow">→</div>
+        <div class="node">🔥 Firestore<small>저장</small></div>
+      </div>
+
+      <h3 class="step-title"><span class="dot">1</span>Frontend: 음성 녹음 화면</h3>
+      <div class="prompt"><span class="ptitle">Claude Code 입력창</span><span class="at">@frontend</span> @docs/prd.md의 음성 녹음 화면 스펙을 참고해서 src/components/VoiceRecorder.jsx를 만들어줘.
+
+기술 요구사항:
+- MediaRecorder API (audio/webm) → Blob → base64 변환
+- 녹음 종료 시 stream track.stop()으로 마이크 정리
+- src/utils/aiProcessor.js의 transcribeAudio → summarizeMemo 순서로 호출
+- 실시간 상태 표시 (녹음 중 → 변환 중 → AI 정리 중 → 완료)
+- 결과를 Firestore 'memos'에 저장하는 버튼
+
+App.jsx에 /home 경로로 추가. 로그인 필수.
+모바일 우선, 한국어 UI.
+
+끝나면 <span class="at">@ai-engineer</span>에게 context를 넘겨서 OpenRouter 연동 작업을 시작하게 해줘.</div>
+
+      <h3 class="step-title"><span class="dot">2</span>AI Engineer: OpenRouter 연동</h3>
+      <p>자동으로 핸드오프됩니다. <code>aiProcessor.js</code>에 <code>transcribeAudio</code>, <code>summarizeMemo</code> 두 함수가 만들어지고, 3단계 폴백(Gemini Flash → Pro → GPT-4o-audio)이 구현됩니다.</p>
+
+      <div class="ldivider">실제로 막혔던 에러 — 헤더 인코딩 문제</div>
+
+      <div class="pitfall">
+        <span class="ptag">실제 발생한 에러</span>
+        <div class="what">"Failed to read the 'headers' property from 'RequestInit': String contains non ISO-8859-1 code point."</div>
+        <div class="fix">
+          HTTP 헤더는 영문/숫자(ISO-8859-1) 문자만 허용하는데, <code>.env</code>의 <code>VITE_APP_NAME=말메 AI</code>처럼 <strong>한글이 헤더 값(X-Title, HTTP-Referer)에 그대로 들어가면</strong> 모든 모델 호출이 실패합니다. 한 번 고쳐도 다른 헤더 값에 한글이 남아있으면 똑같은 에러가 또 납니다.
+          <br><br><b>해결: </b>헤더에 들어가는 모든 값을 영문으로 하드코딩하거나, sanitize 함수로 비-ASCII 문자를 제거하도록 요청하세요.
+        </div>
+      </div>
+
+      <div class="prompt"><span class="ptitle">막혔을 때 이렇게 요청하세요</span><span class="at">@ai-engineer</span> 여전히 같은 에러가 나: "Failed to read the 'headers' property from
+'RequestInit': String contains non ISO-8859-1 code point."
+
+aiProcessor.js의 callOpenRouter 함수에서 만드는 headers 객체 전체를 보여줘.
+헤더에 들어가는 모든 값(X-Title, HTTP-Referer 포함)에서 한글/특수문자를
+제거하거나 영문으로 고정해줘. .env의 API 키 값에 공백/줄바꿈이 섞여있지
+않은지도 확인해줘.</div>
+
+      <div class="callout tip">
+        <div class="ic">✓</div>
+        <div class="body"><strong>가장 안전한 최종 형태</strong>
+        ai-engineer가 적용한 해결책: <code>sanitize()</code> 함수로 모든 헤더 값에서 비-ASCII 문자를 제거 + trim 적용, 그리고 <code>HTTP-Referer</code>, <code>X-Title</code> 값을 환경변수 의존 없이 완전히 하드코딩. 이후로는 같은 에러가 재발하지 않았습니다.</div>
+      </div>
+
+      <div class="ldivider">또 다른 막힘 — 저장 버튼이 "저장 중..."에서 안 넘어감</div>
+
+      <div class="pitfall">
+        <span class="ptag">실제 발생한 현상</span>
+        <div class="what">"저장하기" 버튼을 눌러도 "저장 중..." 상태에서 멈춤. 콘솔에는 <code>ERR_BLOCKED_BY_CLIENT</code> 에러</div>
+        <div class="fix">
+          원인 두 가지가 겹쳐서 발생했습니다.
+          <br>① <b>브라우저 광고 차단기</b>(uBlock 등)가 Firestore의 실시간 통신 URL을 광고/트래커로 오인해서 차단 — 주소창 우측의 차단기 아이콘에서 해당 사이트를 비활성화하면 해결됩니다.
+          <br>② UI 코드에서 저장이 끝난 뒤 <b>로딩 상태(isSaving)를 false로 되돌리지 않는 버그</b> — 실제로는 Firestore에 정상 저장됐는데 버튼만 멈춘 것처럼 보였습니다. Firebase 콘솔 → Firestore → 데이터 탭에서 직접 문서가 생겼는지 확인하면 가장 정확합니다.
+        </div>
+      </div>
+
+      <div class="callout tip">
+        <div class="ic">✓</div>
+        <div class="body"><strong>저장이 진짜 됐는지 확인하는 가장 확실한 방법</strong>
+        화면 UI를 믿지 말고, <strong>Firebase 콘솔 → Firestore Database → 데이터 탭</strong>에서 <code>memos</code> 컬렉션에 실제 문서가 쌓이는지 직접 확인하세요. text, summary, tags, category, uid, createdAt 필드가 채워져 있으면 파이프라인 전체가 정상 작동 중입니다.</div>
+      </div>
+
+      <h3 class="step-title"><span class="dot">3</span>Frontend: 메모 목록 화면</h3>
+      <div class="prompt"><span class="ptitle">Claude Code 입력창</span><span class="at">@frontend</span> @docs/prd.md의 메모 목록 화면 스펙을 참고해서 src/components/MemoList.jsx를 만들어줘.
+
+- Firestore 'memos'에서 현재 사용자 메모만 가져오기 (최신순)
+- 카테고리 필터 탭 + 검색창
+- 메모 카드: AI 요약, #태그, 카테고리 배지. 클릭 시 상세 모달.
+- 편집(updateDoc) / 삭제(deleteDoc) 기능
+- 반응형 그리드 (모바일 1열, 태블릿 2열, PC 3열)
+
+App.jsx에 /memos 경로 추가 + 내비게이션 바.
+한국어 UI.
+
+끝나면 <span class="at">@qatester</span>에게 context를 넘겨서 PWA 설정을 점검하고 완성하게 해줘.</div>
+
+      <ul class="checklist">
+        <li>MediaRecorder 녹음 → base64 변환</li>
+        <li>OpenRouter 전사 (헤더 한글 문제 해결됨)</li>
+        <li>요약 / 태그 / 분류 생성</li>
+        <li>Firestore 저장 (Firebase 콘솔에서 직접 확인)</li>
+        <li>메모 목록 + 필터 + 검색 + 편집/삭제</li>
+      </ul>
+    </section>
+
+    <!-- ============ PART 5 ============ -->
+    <section class="part" id="part5">
+      <div class="part-head">
+        <span class="pn">05</span>
+        <h2>PWA + Firebase 배포</h2>
+        <span class="part-time">1:35 ~ 1:55</span>
+      </div>
+
+      <h3 class="step-title"><span class="dot">1</span>QA: PWA 점검 + 아이콘 생성</h3>
+      <div class="prompt"><span class="ptitle">Claude Code 입력창</span><span class="at">@qatester</span> @docs/prd.md를 참고해서 PWA 설정을 점검하고 완성해줘.
+
+1. vite-plugin-pwa 설치 + vite.config.js 설정
+2. PWA 아이콘 생성 (public/icon-192.png, icon-512.png)
+3. index.html에 theme-color, apple-touch-icon 추가
+4. Firestore 오프라인 캐시 설정
+5. npm run build → 에러 있으면 수정
+
+끝나면 <span class="at">@backend</span>에게 context를 넘겨서 Firebase Hosting 초기화를 시작하게 해줘.</div>
+
+      <h3 class="step-title"><span class="dot">2</span>Firebase Hosting 초기화</h3>
+      <div class="prompt"><span class="ptitle">Claude Code 입력창</span><span class="at">@backend</span> Firebase Hosting 초기화 해줘.
+- public directory: dist
+- SPA rewrite: Yes
+- GitHub 자동 빌드: No
+- index.html 덮어쓰기: No</div>
+
+      <div class="callout confusion">
+        <div class="ic">!</div>
+        <div class="body"><strong>"firebase init은 대화형이라 직접 실행이 어렵습니다"라는 답이 나올 수 있어요</strong>
+        Claude Code 안에서 화살표 키로 선택해야 하는 대화형 CLI는 에이전트가 자동으로 누르기 어렵습니다. 이 경우 에이전트가 <code>firebase.json</code>과 <code>.firebaserc</code> 파일을 <strong>직접 작성</strong>해서 같은 결과를 만들어주는데, 이것도 정상적으로 작동하는 방법입니다. 파일이 만들어졌다는 메시지가 뜨면 그대로 진행하면 됩니다.</div>
+      </div>
+
+      <h3 class="step-title"><span class="dot">3</span>⚠️ 배포 전 필수 — 승인된 도메인 확인</h3>
+      <div class="callout danger">
+        <div class="ic">⚠</div>
+        <div class="body"><strong>이거 빠뜨리면 배포 후 로그인이 100% 실패합니다</strong>
+        Firebase Console → Authentication → 설정 탭 → 승인된 도메인. <code>프로젝트ID.web.app</code>과 <code>프로젝트ID.firebaseapp.com</code>이 목록에 있는지 확인하세요.
+        <br><br><b>참고:</b> 실제로는 Firebase가 프로젝트 생성 시 이 두 도메인을 <strong>기본값으로 자동 등록</strong>해두는 경우가 많습니다. 목록에 이미 있다면 추가로 할 일이 없고, 없는 경우에만 "도메인 추가"로 직접 넣어주면 됩니다.</div>
+      </div>
+
+      <h3 class="step-title"><span class="dot">4</span>빌드 & 배포</h3>
+      <div class="prompt"><span class="ptitle">Claude Code 입력창</span><span class="at">@backend</span> build하고 배포해줘.</div>
+
+      <div class="checkpoint">
+        <div class="cphead"><span class="stop">🛑</span><h4>체크포인트 2 — 전체 앱 동작 확인</h4></div>
+        <ol>
+          <li>배포된 URL(<code>https://프로젝트ID.web.app</code>)에서 Google 로그인</li>
+          <li>마이크 버튼 → 음성 녹음 → AI 정리 확인</li>
+          <li>메모 저장 → 메모 목록(<code>/memos</code>)에서 확인</li>
+          <li>휴대폰에서 같은 URL 열고 "홈 화면에 추가" 테스트</li>
+        </ol>
+        <div class="outcomes">
+          <span class="ok">성공 → 완성!</span>
+          <span class="no">실패 → @qatester에게 에러 메시지 그대로 전달</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TROUBLESHOOTING ============ -->
+    <section class="part" id="trouble">
+      <div class="part-head">
+        <span class="pn">TS</span>
+        <h2>문제 해결 모음</h2>
+        <span class="part-time">이번 진행에서 실제로 만난 것들</span>
+      </div>
+
+      <div class="pitfall">
+        <span class="ptag">에러 529 / API Error Overloaded</span>
+        <div class="what">Claude Code에서 "API Error: 529 Overloaded" 또는 계속되는 재시도(retrying attempt N/10)</div>
+        <div class="fix">대부분 Anthropic 서버 쪽 일시적 과부하입니다. <code>/status</code>로 본인 설정(로그인 계정, 모델)에 이상이 없는지 먼저 확인하고, 이상이 없다면 <b>status.claude.com</b>에서 현재 진행 중인 장애가 있는지 확인하세요. 본인 쪽에서 고칠 수 있는 문제가 아닐 가능성이 높습니다.</div>
+      </div>
+
+      <div class="pitfall">
+        <span class="ptag">npm install 404</span>
+        <div class="what">패키지를 못 찾는다는 에러</div>
+        <div class="fix">패키지명 오타 확인 (특히 <code>firebase-tools</code>). 복사 붙여넣기를 권장.</div>
+      </div>
+
+      <div class="pitfall">
+        <span class="ptag">PowerShell 환경변수 에러</span>
+        <div class="what">"용어가 cmdlet, 함수... 인식되지 않습니다"</div>
+        <div class="fix">값에 큰따옴표를 안 씌워서 생기는 에러. <code>$env:KEY = "값"</code> 형식으로 따옴표 필수.</div>
+      </div>
+
+      <div class="pitfall">
+        <span class="ptag">.env 더블클릭 시 암호 팝업</span>
+        <div class="what">엉뚱한 프로그램이 열리며 암호를 요구</div>
+        <div class="fix">암호 입력하지 말고 창 닫기. 우클릭 → 연결 프로그램 → 메모장으로 열기.</div>
+      </div>
+
+      <div class="pitfall">
+        <span class="ptag">포트가 계속 바뀜 (5173→5174→5175)</span>
+        <div class="what">예전 서버가 포트를 점유한 채 안 꺼져서 새 서버가 다른 포트로 밀림</div>
+        <div class="fix">Claude Code 터미널 출력의 <code>Local: http://localhost:51xx/</code> 줄을 항상 최신으로 확인. 필요하면 예전 터미널을 찾아 Ctrl+C로 종료.</div>
+      </div>
+
+      <div class="pitfall">
+        <span class="ptag">헤더 인코딩 에러 (ISO-8859-1)</span>
+        <div class="what">OpenRouter 호출 시 "String contains non ISO-8859-1 code point"</div>
+        <div class="fix">HTTP 헤더(X-Title, HTTP-Referer 등)에 한글이 들어가서 발생. 헤더 값은 전부 영문으로 하드코딩하거나 sanitize 처리.</div>
+      </div>
+
+      <div class="pitfall">
+        <span class="ptag">ERR_BLOCKED_BY_CLIENT</span>
+        <div class="what">Firestore 요청이 차단되며 저장이 안 됨</div>
+        <div class="fix">브라우저 광고 차단기(uBlock 등)가 원인. 해당 사이트에서 차단기 비활성화 후 새로고침.</div>
+      </div>
+
+      <div class="pitfall">
+        <span class="ptag">Cross-Origin-Opener-Policy 경고</span>
+        <div class="what">"...would block the window.closed call" 콘솔 경고</div>
+        <div class="fix">Google 로그인 팝업 관련 경고로, 대부분 기능에 영향 없는 무해한 로그입니다. 로그인 자체가 실패하는 게 아니라면 무시해도 됩니다.</div>
+      </div>
+
+      <div class="pitfall">
+        <span class="ptag">에이전트 identifier 에러</span>
+        <div class="what">"Agent type must be at least 3 characters long"</div>
+        <div class="fix">pm, qa 같은 2글자 이름 사용 시 발생. productmanager, qatester처럼 3글자 이상으로.</div>
+      </div>
+    </section>
+
+    <footer class="endnote">
+      원본 워크숍 매뉴얼(말메 AI · Agent Mode 바이브 코딩) 기반으로, 실제 진행 중 발생한 화면 혼동·에러를 반영해 재구성했습니다.
+    </footer>
+
+  </main>
+</div>
+</body>
+</html>
